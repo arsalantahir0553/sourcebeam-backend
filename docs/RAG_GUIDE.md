@@ -64,7 +64,7 @@ RAG does not retrain Gemini. It retrieves relevant information at request time a
 - `alembic/versions/20261019_0003_rag_documents.py`: pgvector schema and HNSW index.
 - `alembic/versions/20261020_0005_production_rag.py`: object keys, job state, progress, and the full-text GIN index.
 - `evals/run.py`: retrieval recall, reciprocal-rank, citation, groundedness, and expected-term evaluation.
-- `C:/py-frontend/src/App.jsx`: document library, attachment state, streamed sources, and citation cards.
+- `sourcebeam/src/App.jsx`: document library, attachment state, streamed sources, and citation cards.
 
 ## Database setup
 
@@ -92,7 +92,7 @@ cd C:\py
 ```
 
 ```powershell
-cd C:\py-frontend
+cd ..\sourcebeam
 npm run dev
 ```
 

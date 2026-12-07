@@ -53,7 +53,7 @@ python worker.py
 ```
 
 ```powershell
-cd C:\py-frontend
+cd ..\sourcebeam
 npm run dev
 ```
 
@@ -72,7 +72,7 @@ The live evaluation command consumes Gemini quota. It uses synthetic evidence an
 does not upload private documents.
 
 ```powershell
-cd C:\py-frontend
+cd ..\sourcebeam
 npm run lint
 npm run build
 npm run test:e2e
