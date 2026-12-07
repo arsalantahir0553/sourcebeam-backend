@@ -25,7 +25,16 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - run: pytest -q
+      - name: Run tests
+        run: |
+          set +e
+          pytest -q 2>&1 | tee pytest.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            # Put the end of the output in the run's annotations, so failures are readable at a glance.
+            echo "::error title=pytest failed::$(tail -40 pytest.log | sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g')"
+          fi
+          exit "$status"
 
   evals:
     name: Live evals (retrieval, OWASP LLM security, anti-sycophancy)
