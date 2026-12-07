@@ -74,6 +74,21 @@ class Settings(BaseSettings):
     image_context_max_bytes: int = Field(
         default=16 * 1024 * 1024, ge=1024, le=20 * 1024 * 1024
     )
+    # Cost estimates use these prices (USD per million tokens). The defaults are placeholders:
+    # set them to your Gemini plan's current rates. AI_PRICES_JSON can override per model,
+    # for example {"gemini-3.5-flash": [0.30, 2.50]}.
+    ai_price_input_per_million: float = Field(default=0.10, ge=0)
+    ai_price_output_per_million: float = Field(default=0.40, ge=0)
+    ai_prices_json: dict[str, tuple[float, float]] = Field(default_factory=dict)
+    daily_ai_budget_usd: float = Field(default=0.50, ge=0)
+    # Long-term memory stays off for every user until they opt in.
+    memory_max_items: int = Field(default=50, ge=1, le=500)
+    memory_retention_days: int = Field(default=180, ge=1, le=3650)
+    memory_context_items: int = Field(default=12, ge=1, le=100)
+
+    def ai_price_for(self, model: str) -> tuple[float, float]:
+        price = self.ai_prices_json.get(model)
+        return tuple(price) if price else (self.ai_price_input_per_million, self.ai_price_output_per_million)
 
     @field_validator("database_url")
     @classmethod

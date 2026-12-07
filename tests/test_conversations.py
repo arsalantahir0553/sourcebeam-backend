@@ -13,8 +13,9 @@ async def test_conversation_history_and_stream(
     assert created.status_code == 201
     conversation_id = created.json()["id"]
 
-    async def fake_ai(history):
+    async def fake_ai(history, system_instruction=None):
         assert history[-1] == {"role": "user", "content": "Explain async Python"}
+        assert "Be candid rather than agreeable" in system_instruction
         for chunk in ("Async Python lets ", "other work run while awaiting I/O."):
             yield chunk, "test-model"
 

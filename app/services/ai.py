@@ -11,6 +11,7 @@ from google import genai
 from google.genai import errors, types
 
 from app.core.config import settings
+from app.services import usage as usage_tracking
 
 
 logger = logging.getLogger(__name__)
@@ -32,6 +33,7 @@ class AITemporaryUnavailableError(AIServiceError):
 async def stream_chat_response(
     history: list[dict],
     system_instruction: str | None = None,
+    kind: str = "chat",
 ) -> AsyncIterator[tuple[str, str]]:
     if not settings.gemini_api_key or settings.gemini_api_key == "your_gemini_api_key":
         raise AIConfigurationError("GEMINI_API_KEY is not configured")
@@ -80,11 +82,16 @@ async def stream_chat_response(
                                 else None
                             ),
                         )
+                        last_result = None
                         async for result in stream:
+                            last_result = result
                             response_text = result.text or ""
                             if response_text:
                                 model_started = True
                                 yield response_text, model
+                        if last_result is not None:
+                            # The final streamed chunk carries the request's token counts.
+                            usage_tracking.record_response(kind, model, last_result)
                     except errors.APIError as exc:
                         last_error = exc
                         # A retired or account-ineligible model returns 404.
@@ -123,12 +130,12 @@ async def stream_chat_response(
 
 
 async def generate_chat_response(
-    history: list[dict], system_instruction: str | None = None
+    history: list[dict], system_instruction: str | None = None, kind: str = "chat"
 ) -> tuple[str, str]:
     """Collect a streamed response for non-streaming compatibility callers."""
     parts: list[str] = []
     selected_model = ""
-    async for text, model in stream_chat_response(history, system_instruction):
+    async for text, model in stream_chat_response(history, system_instruction, kind):
         parts.append(text)
         selected_model = model
     return "".join(parts), selected_model
