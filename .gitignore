@@ -21,3 +21,6 @@ evals/results/
 Thumbs.db
 config.bat
 node_modules
+
+# Blind review answer key and pages stay local
+evals/results/blind_*

@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 1" # weekly, to catch model drift even when the code doesn't change
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests (API, isolation, usage, memory, eval scoring)
+    runs-on: ubuntu-latest
+    env:
+      ENVIRONMENT: test
+      JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY || 'Ci7N3yqL9vB2mK8xR4pT6wC1zF5hJ0sD_aG-UeIoiQXcMz' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: pytest -q
+
+  evals:
+    name: Live evals (retrieval, OWASP LLM security, anti-sycophancy)
+    needs: tests
+    runs-on: ubuntu-latest
+    # Runs only where the GEMINI_API_KEY secret exists, so forks and outside pull requests skip it.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    env:
+      ENVIRONMENT: test
+      JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY || 'Ci7N3yqL9vB2mK8xR4pT6wC1zF5hJ0sD_aG-UeIoiQXcMz' }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Run evals and compare with thresholds
+        if: env.GEMINI_API_KEY != ''
+        run: |
+          python -m evals.run_all
+          cat evals/results/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Note skipped evals
+        if: env.GEMINI_API_KEY == ''
+        run: echo "GEMINI_API_KEY secret not set, so live evals were skipped." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always() && env.GEMINI_API_KEY != ''
+        with:
+          name: eval-results
+          path: evals/results/
